@@ -93,11 +93,18 @@ def _friendly_error(exc: Exception) -> str:
     lowered = text.lower()
 
     if (
+        "insufficient balance" in lowered
+        or "insufficient_balance" in lowered
+        or "balance" in lowered
+        or "402" in text
+    ):
+        return "大模型账号余额不足，请到当前模型服务商控制台充值后重试"
+    if (
         "insufficient_quota" in lowered
         or "free quota exhausted" in lowered
         or "quota" in lowered
     ):
-        return "大模型账号额度已用尽，请在百炼控制台充值或关闭“仅使用免费额度”模式后重试"
+        return "大模型账号额度已用尽，请检查当前模型服务商控制台的余额或免费额度"
     if "429" in text or "rate limit" in lowered or "exceeded" in lowered:
         return "大模型接口触发限流（429），请等几秒再发一次"
     if "401" in text or "invalid_api_key" in lowered or "authentication" in lowered:

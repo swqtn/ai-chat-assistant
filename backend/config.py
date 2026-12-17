@@ -42,10 +42,11 @@ class Settings(BaseSettings):
     # 40 条 = 20 轮问答。设成 0 表示不限制。
     MAX_HISTORY_MESSAGES: int = 40
 
-    # ---------- 大模型 ----------
+    # ---------- 大模型（DeepSeek / 其他 OpenAI 兼容接口） ----------
+    # 变量名 QWEN_* 是历史命名，保留是为了兼容已有 .env
     QWEN_API_KEY: str
-    QWEN_BASE_URL: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
-    QWEN_MODEL: str = "qwen3.8-max"
+    QWEN_BASE_URL: str = "https://api.deepseek.com/v1"
+    QWEN_MODEL: str = "deepseek-chat"
     SYSTEM_PROMPT: str = "你是一个友好、耐心、思路清晰的 AI 助手。"
 
     # ---------- JWT ----------

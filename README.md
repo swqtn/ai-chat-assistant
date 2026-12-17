@@ -26,7 +26,7 @@
 | **修改密码** | 校验当前密码后设置新密码，修改成功要求重新登录 |
 | 多会话管理 | 新建、重命名、删除会话；列表按最近活跃排序并显示最后一条消息预览 |
 | **文件 / 图片上传** | 聊天中可上传图片、PDF、Office 文档、txt/csv/json/zip，单个最大 10MB，每条消息最多 3 个；历史消息可查看/下载 |
-| 智能对话 | 接入通义千问（阿里云百炼），支持多轮上下文；附件文件名会作为本轮文字上下文提供给模型 |
+| 智能对话 | 接入 DeepSeek（OpenAI 兼容接口），支持多轮上下文；附件文件名会作为本轮文字上下文提供给模型；可通过 `.env` 切换通义千问等兼容服务 |
 | **会话记忆** | 每个会话在 Redis 里有一份独立的对话历史，互不干扰 |
 | **流式输出** | SSE 逐字返回 + 前端打字机效果，首字延迟约 2~3 秒 |
 | 历史持久化 | 消息落 MySQL，刷新浏览器后完整恢复 |
@@ -39,7 +39,7 @@
 |---|---|
 | 后端框架 | FastAPI 0.143 + Uvicorn 0.54 |
 | 大模型编排 | LangChain 1.4（`RunnableWithMessageHistory`） |
-| 大模型 | 通义千问 `qwen3.8-max`（百炼 OpenAI 兼容接口） |
+| 大模型 | DeepSeek `deepseek-chat`（OpenAI 兼容接口；变量名 `QWEN_*` 为历史命名，可切换通义千问等） |
 | 会话记忆 | Redis 8.1（自实现 `BaseChatMessageHistory`） |
 | 业务数据 | MySQL 8.4 + SQLAlchemy 2.1 + PyMySQL |
 | 认证 | PyJWT + bcrypt |
@@ -69,7 +69,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-然后编辑 `.env`，**必须改这三项**：
+然后编辑 `.env`，**至少修改数据库、Redis 和大模型 API Key**（默认接口已配置为 DeepSeek）：
 
 ```ini
 # 你的 MySQL 密码
@@ -78,8 +78,11 @@ DATABASE_URL=mysql+pymysql://root:你的密码@127.0.0.1:3306/chat_boat?charset=
 # 你的 Redis 地址
 REDIS_URL=redis://127.0.0.1:6379
 
-# 你的百炼 API Key（https://bailian.console.aliyun.com/ 获取）
+# 你的 DeepSeek API Key（https://platform.deepseek.com/ 获取）
 QWEN_API_KEY=sk-你的Key
+# 默认接入 DeepSeek；变量名 QWEN_* 为历史命名
+QWEN_BASE_URL=https://api.deepseek.com/v1
+QWEN_MODEL=deepseek-chat
 ```
 
 ### 第 3 步：启动 MySQL 并建表
@@ -240,7 +243,7 @@ data: [DONE]
    ↓
 ChatPromptTemplate          system 人设 + history 占位符 + 本轮提问
    ↓
-qwen3.8-max
+deepseek-chat
    ↓
 StrOutputParser             把 AIMessage 转成纯字符串，方便流式
    ↓
@@ -282,7 +285,7 @@ while (true) {
 }
 ```
 
-**打字机平滑**：实测 `qwen3.8-max` 是按「一小段」返回的，短回答（比如「好的」）会整段一次性到齐。所以前端加了一个缓冲队列，由定时器按积压量自适应地匀速吐出——积压多就多吐点（长回答不被拖慢），积压少就逐字吐（短回答也有打字机感）。
+**打字机平滑**：大模型的输出通常是按「一小段」返回的，短回答（比如「好的」）会整段一次性到齐。所以前端加了一个缓冲队列，由定时器按积压量自适应地匀速吐出——积压多就多吐点（长回答不被拖慢），积压少就逐字吐（短回答也有打字机感）。
 
 ### 4. MySQL 和 Redis 各存什么？（双写策略）
 
@@ -360,8 +363,8 @@ bcrypt 哈希，绝不存明文。这里**刻意不用 `passlib`**：`passlib 1.
 
 | # | 坑 | 解决 |
 |---|---|---|
-| 1 | **不能给模型设 `max_tokens`** | 实测 `qwen3.8-max` 在 `max_tokens=20` 时返回**空字符串**（额度被前置内容吃光），用户会看到「AI 一个字都不回」。留空让它用默认长度 |
-| 2 | 百炼账号会限流 | 实测 `qwen-turbo` 触发 `429 exceeded request limit`。所以选了配额充足的 `qwen3.8-max`，并在 [chat.py](backend/routers/chat.py) 里把 429 转成友好中文提示推给前端 |
+| 1 | **不要随意给模型设很小的 `max_tokens`** | 部分模型在输出上限过小时会返回**空字符串**，用户会看到「AI 一个字都不回」。项目没有设置 `max_tokens`，让模型使用默认长度更稳妥 |
+| 2 | 模型 API 会触发限流 | 429 限流、401 鉴权失败、403 无权限、额度不足等错误都在 [chat.py](backend/routers/chat.py) 里转成友好中文提示推给前端 |
 | 3 | `url.set(database=None)` 是空操作 | 建库脚本要连「不带库名」的 MySQL，但 SQLAlchemy 把 `None` 当成「参数没传」，库名不会被去掉。改用 `URL.create()` 显式重建连接串 |
 | 4 | SSE 被中间层缓冲 | 必须加 `X-Accel-Buffering: no`，否则打字机效果变成「等半天然后整段刷出」 |
 | 5 | SSE 事件跨 TCP 包断裂 | 前端必须用 buffer 拼接再按 `\n\n` 切，见上文 |
@@ -396,7 +399,7 @@ MySQL 没启动。`net start mysql`，或者用管理员身份跑 MySQL 的 `sta
 ① 确认没有开代理、没有经过 Nginx；② 浏览器 F12 → Network，看 `/api/chat/stream` 这个请求的 `Content-Type` 是不是 `text/event-stream`、`Transfer-Encoding` 是不是 `chunked`。如果是就说明后端流式正常，问题在前端渲染。
 
 **想换个模型**
-改 `.env` 里 `QWEN_MODEL` 一行即可，`qwen-plus` 实测可用。改完重启服务。
+默认配置是 DeepSeek：`QWEN_BASE_URL=https://api.deepseek.com/v1`、`QWEN_MODEL=deepseek-chat`。如果切换通义千问，把 `QWEN_BASE_URL` 改为 `https://dashscope.aliyuncs.com/compatible-mode/v1`、`QWEN_MODEL` 改为 `qwen-plus` 等对应模型，同时更换 API Key；改完重启服务。
 
 ---
 

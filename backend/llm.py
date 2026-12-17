@@ -148,9 +148,9 @@ class RedisChatHistory(BaseChatMessageHistory):
 # ============================================================
 #  1) 大模型
 # ============================================================
-# 走阿里云百炼的 OpenAI 兼容接口，所以 model_provider 用 "openai"。
-# 注意：这里**不要**设 max_tokens —— 实测给 qwen3.8-max 设 max_tokens=20 时
-# 会返回空字符串，让它用默认长度生成就好。
+# 走 OpenAI 兼容接口（当前默认配置为 DeepSeek），所以 model_provider 用 "openai"。
+# 注意：这里**不要**随意设置很小的 max_tokens —— 部分模型在输出上限过小时
+# 会返回空字符串，让它用默认长度生成更稳妥。
 model = init_chat_model(
     model=settings.QWEN_MODEL,
     api_key=settings.QWEN_API_KEY,
@@ -242,8 +242,8 @@ async def stream_chat(session_id: str, user_input: str) -> AsyncIterator[str]:
 
     try:
         async for chunk in chat_agent.astream({"input": user_input}, config=config):
-            # qwen3.8-max 会吐出不少空字符串 chunk（实测 33 个里有 16 个是空的），
-            # 顺手过滤掉，避免往后端和前端推一堆没用的空帧
+            # 部分模型会吐出空字符串 chunk，顺手过滤掉，
+            # 避免往后端和前端推一堆没用的空帧
             if not chunk:
                 continue
             chunks.append(chunk)
