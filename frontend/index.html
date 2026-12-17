@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>智能聊天助手</title>
+  <meta name="description" content="基于 LangChain + FastAPI 的智能聊天系统">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/chat.css">
+</head>
+<body>
+
+  <!-- ============================================================
+       视图一：登录页（默认显示的就是这一页）
+       ============================================================ -->
+  <section id="view-login" class="view view--active">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-logo">AI</div>
+        <h1 class="auth-title">智能聊天助手</h1>
+        <p class="auth-subtitle">登录后开始你和大模型的对话</p>
+      </div>
+
+      <form id="form-login" class="auth-form" autocomplete="on">
+        <label class="field">
+          <span class="field__icon" aria-hidden="true">👤</span>
+          <input type="text" name="username" placeholder="用户名" autocomplete="username" required>
+        </label>
+        <label class="field">
+          <span class="field__icon" aria-hidden="true">🔒</span>
+          <input type="password" name="password" placeholder="密码" autocomplete="current-password" required>
+        </label>
+        <button type="submit" class="btn btn--primary btn--block">登 录</button>
+      </form>
+
+      <p id="login-error" class="auth-error" hidden></p>
+
+      <p class="auth-switch">
+        还没有账号？
+        <button type="button" class="auth-switch__link" data-goto="register">立即注册</button>
+      </p>
+    </div>
+  </section>
+
+
+  <!-- ============================================================
+       视图二：注册页（从登录页点「立即注册」进来）
+       ============================================================ -->
+  <section id="view-register" class="view">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-logo">AI</div>
+        <h1 class="auth-title">创建新账号</h1>
+        <p class="auth-subtitle">填好下面几项，注册完会自动登录</p>
+      </div>
+
+      <form id="form-register" class="auth-form" autocomplete="on">
+        <label class="field">
+          <span class="field__icon" aria-hidden="true">👤</span>
+          <input type="text" name="username" placeholder="用户名（3~50 位）" autocomplete="username" required>
+        </label>
+        <label class="field">
+          <span class="field__icon" aria-hidden="true">✨</span>
+          <input type="text" name="nickname" placeholder="昵称（选填）" autocomplete="nickname">
+        </label>
+        <label class="field">
+          <span class="field__icon" aria-hidden="true">🔒</span>
+          <input type="password" name="password" placeholder="密码（至少 6 位）" autocomplete="new-password" required>
+        </label>
+        <label class="field">
+          <span class="field__icon" aria-hidden="true">🔐</span>
+          <input type="password" name="confirm" placeholder="再输一次密码" autocomplete="new-password" required>
+        </label>
+        <button type="submit" class="btn btn--primary btn--block">注 册</button>
+      </form>
+
+      <p id="register-error" class="auth-error" hidden></p>
+
+      <p class="auth-switch">
+        已经有账号了？
+        <button type="button" class="auth-switch__link" data-goto="login">返回登录</button>
+      </p>
+    </div>
+  </section>
+
+
+  <!-- ============================================================
+       视图三：聊天主界面
+       ============================================================ -->
+  <section id="view-chat" class="view view--chat">
+
+    <!-- 只在手机端出现的遮罩，点它关闭侧边栏 -->
+    <div id="sidebar-mask" class="sidebar-mask"></div>
+
+    <!-- 侧边栏 -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar__head">
+        <div id="user-avatar" class="avatar">U</div>
+        <div class="sidebar__user">
+          <div id="user-nickname" class="sidebar__nickname">—</div>
+          <div id="user-username" class="sidebar__username">@—</div>
+        </div>
+      </div>
+
+      <div class="sidebar__new">
+        <button id="btn-new-chat" class="btn btn--primary btn--block" type="button">
+          <span class="btn__plus" aria-hidden="true">＋</span> 新建对话
+        </button>
+      </div>
+
+      <div class="sidebar__label">对话列表</div>
+      <ul id="conversation-list" class="conv-list"></ul>
+
+      <div class="sidebar__foot">
+        <button id="btn-change-password" class="btn btn--ghost btn--block" type="button">修改密码</button>
+        <button id="btn-logout" class="btn btn--ghost btn--block" type="button">退出登录</button>
+      </div>
+    </aside>
+
+    <!-- 聊天区 -->
+    <main class="chat">
+      <header class="chat__head">
+        <button id="btn-menu" class="icon-btn chat__menu" type="button" title="显示对话列表">☰</button>
+        <div class="chat__title-wrap">
+          <h2 id="chat-title" class="chat__title">新对话</h2>
+          <span id="chat-status" class="chat__status"></span>
+        </div>
+        <div class="chat__actions">
+          <button id="btn-rename" class="icon-btn" type="button" title="重命名会话">✎</button>
+          <button id="btn-delete" class="icon-btn" type="button" title="删除会话">🗑</button>
+        </div>
+      </header>
+
+      <!-- 消息区 -->
+      <div id="message-area" class="messages">
+        <!-- 空状态：没有选中会话时显示 -->
+        <div id="empty-state" class="empty">
+          <div class="empty__icon">💬</div>
+          <h3 class="empty__title">开始一段新的对话</h3>
+          <p class="empty__text">点左侧「新建对话」，就可以和大模型聊天了。<br>每个对话都有独立的记忆，互不干扰。</p>
+        </div>
+      </div>
+
+      <!-- 输入区 -->
+      <div class="composer">
+        <div id="pending-files" class="pending-files" hidden></div>
+        <div class="composer__box">
+          <input id="file-input" type="file" multiple hidden
+                 accept="image/*,.pdf,.txt,.md,.csv,.json,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip">
+          <button id="btn-attach" class="composer__attach" type="button" title="添加图片或文件">📎</button>
+          <textarea id="input" class="composer__input" rows="1"
+                    placeholder="说点什么…（Enter 发送，Shift + Enter 换行）"></textarea>
+          <button id="btn-send" class="composer__send" type="button" title="发送">
+            <span class="composer__send-icon">➤</span>
+          </button>
+        </div>
+        <p class="composer__hint">支持图片/文件，单个最大 10MB，最多 3 个 · AI 也会犯错，重要信息请自行核对</p>
+      </div>
+    </main>
+  </section>
+
+  <!-- 轻提示 -->
+  <div id="toast" class="toast" hidden></div>
+
+  <!-- 修改密码弹窗 -->
+  <div id="password-modal" class="modal" hidden>
+    <div class="modal__backdrop" data-close-password></div>
+    <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="password-modal-title">
+      <button type="button" id="btn-close-password" class="modal__close" aria-label="关闭">✕</button>
+      <h2 id="password-modal-title" class="modal__title">修改密码</h2>
+      <p class="modal__subtitle">修改成功后需要重新登录</p>
+      <form id="form-change-password" class="auth-form" autocomplete="on">
+        <label class="field">
+          <span class="field__icon" aria-hidden="true">🔒</span>
+          <input type="password" name="old_password" placeholder="当前密码" autocomplete="current-password" required>
+        </label>
+        <label class="field">
+          <span class="field__icon" aria-hidden="true">🔐</span>
+          <input type="password" name="new_password" placeholder="新密码（至少 6 位）" autocomplete="new-password" required>
+        </label>
+        <label class="field">
+          <span class="field__icon" aria-hidden="true">✅</span>
+          <input type="password" name="confirm_password" placeholder="再输一次新密码" autocomplete="new-password" required>
+        </label>
+        <p id="password-error" class="auth-error" hidden></p>
+        <button type="submit" class="btn btn--primary btn--block">确认修改</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/account.js"></script>
+  <script src="/js/chat.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

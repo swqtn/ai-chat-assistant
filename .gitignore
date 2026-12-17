@@ -1,0 +1,23 @@
+# 环境配置：含 API Key 和数据库密码，绝对不要提交
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.runtime/
+uploads/
+.pytest_cache/
+
+# 日志
+*.log
+logs/
+
+# 编辑器 / 系统
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

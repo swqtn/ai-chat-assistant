@@ -1,0 +1,40 @@
+# ============================================================
+#  智能聊天应用系统 —— 依赖清单
+#  安装：pip install -r requirements.txt
+#  标注 [新增] 的是本项目相对你已有环境新装的包
+# ============================================================
+
+# ---------- Web 框架 ----------
+fastapi==0.143.0
+uvicorn[standard]==0.54.0        # [升级] 原环境是 0.13.4（2021 年版本），太旧
+starlette==1.8.0
+
+# ---------- 数据库 ----------
+SQLAlchemy==2.1.4
+PyMySQL==1.2.3                   # [新增] 纯 Python 的 MySQL 驱动，免编译
+cryptography==46.0.3             # [新增] MySQL 8 的 caching_sha2_password 认证需要
+
+# ---------- 配置管理 ----------
+pydantic==2.14.1
+pydantic-settings==2.16.0
+python-dotenv==1.2.4
+
+# ---------- 认证 ----------
+PyJWT==2.15.1                    # [新增] 签发 / 校验 JWT
+bcrypt==5.0.0                    # [新增] 密码哈希（直接调用，不用 passlib）
+python-multipart==0.0.32         # [新增] FastAPI 部分内建功能依赖
+
+# ---------- LangChain ----------
+langchain==1.4.4
+langchain-core==1.6.9
+langchain-openai==1.7.0
+# 这里故意不装 langchain-community：
+# 课程里用的 RedisChatMessageHistory 来自这个包，但它官方已标记 sunset
+# （导入就打 DeprecationWarning），而且实测每次构造实例都会多发一条
+# INFO cluster 命令探测集群，远程 Redis 上等于每轮白白多花近 1 秒。
+# 所以 backend/llm.py 用官方接口自己写了一个 RedisChatHistory，
+# 效果一样、更快，还顺手干掉了这个警告。
+redis==8.1.0
+
+# ---------- 工具 ----------
+loguru==0.7.3

@@ -1,0 +1,282 @@
+/* ============================================================
+   base.css —— 全局变量、重置样式、通用组件
+   所有颜色/圆角/阴影都收在 :root 里，想换主题改这一处就行
+   ============================================================ */
+
+:root {
+  /* 主色：靛蓝 -> 紫 的渐变，年轻有活力又不刺眼 */
+  --brand-1: #6366f1;
+  --brand-2: #8b5cf6;
+  --brand-grad: linear-gradient(135deg, var(--brand-1), var(--brand-2));
+  --brand-soft: #eef0fe;
+
+  /* 中性色 */
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --surface-2: #f9fafc;
+  --text-1: #171a2b;
+  --text-2: #6b7280;
+  --text-3: #9aa1ae;
+  --border: #ecedf3;
+  --border-2: #e2e4ec;
+
+  /* 状态色 */
+  --danger: #ef4444;
+  --danger-soft: #fef2f2;
+  --success: #10b981;
+
+  /* 圆角 */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-full: 999px;
+
+  /* 阴影：都很淡，避免界面显得脏 */
+  --shadow-sm: 0 1px 2px rgba(23, 26, 43, .05);
+  --shadow: 0 2px 10px rgba(23, 26, 43, .06);
+  --shadow-lg: 0 12px 40px rgba(23, 26, 43, .10);
+
+  /* 过渡 */
+  --t-fast: .15s ease;
+  --t: .25s cubic-bezier(.4, 0, .2, 1);
+
+  --sidebar-w: 268px;
+  --header-h: 62px;
+}
+
+/* ---------- 重置 ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-1);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+ul {
+  list-style: none;
+}
+
+/* ---------- 滚动条：细一点，别抢视线 ---------- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-2);
+  border-radius: var(--r-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #cfd3de;
+}
+
+/* ============================================================
+   视图切换：两个视图叠在一起，用 .view--active 控制显示
+   ============================================================ */
+.view {
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--t), visibility var(--t);
+}
+
+.view--active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ============================================================
+   通用按钮
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 18px;
+  border-radius: var(--r-md);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .3px;
+  transition: transform var(--t-fast), box-shadow var(--t-fast),
+    background var(--t-fast), opacity var(--t-fast);
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn--primary {
+  background: var(--brand-grad);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, .28);
+}
+
+.btn--primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(99, 102, 241, .36);
+}
+
+.btn--primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--text-2);
+  border: 1px solid var(--border-2);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text-1);
+}
+
+.btn__plus {
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* 只显示图标的方形按钮 */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+  font-size: 15px;
+  color: var(--text-2);
+  transition: background var(--t-fast), color var(--t-fast);
+}
+
+.icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--text-1);
+}
+
+.icon-btn:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   表单输入
+   ============================================================ */
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  transition: border-color var(--t-fast), background var(--t-fast),
+    box-shadow var(--t-fast);
+}
+
+.field:focus-within {
+  background: var(--surface);
+  border-color: var(--brand-1);
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, .10);
+}
+
+.field__icon {
+  font-size: 14px;
+  opacity: .55;
+  flex: none;
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14.5px;
+}
+
+.field input::placeholder {
+  color: var(--text-3);
+}
+
+/* ============================================================
+   轻提示 toast
+   ============================================================ */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 40px;
+  transform: translate(-50%, 12px);
+  z-index: 999;
+  max-width: min(88vw, 420px);
+  padding: 11px 20px;
+  border-radius: var(--r-full);
+  background: rgba(23, 26, 43, .92);
+  color: #fff;
+  font-size: 13.5px;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  transition: opacity var(--t), transform var(--t);
+  pointer-events: none;
+}
+
+.toast--show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.toast--error {
+  background: rgba(220, 38, 38, .95);
+}
+
+/* 小屏适配 */
+@media (max-width: 768px) {
+  :root {
+    --header-h: 56px;
+  }
+}
